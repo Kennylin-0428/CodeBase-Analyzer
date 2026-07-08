@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codescan-mcp 使用教學</title>
+<style>
+:root{
+  --ground:#f5f6f8; --surface:#fff; --ink:#16181d; --muted:#5b6470;
+  --line:#e3e6ea; --accent:#5b3df5; --accent-ink:#3a26b0; --accent-soft:#ece8ff;
+  --sast:#c75312; --qual:#1f5fd6; --sca:#7c3aed;
+  --ink-deep:#0f1118; --code-bg:#14161d; --code-fg:#e7e9f0; --code-dim:#8b93a7;
+  --sans:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;
+  --mono:ui-monospace,"Cascadia Code","Consolas","Menlo",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);
+  line-height:1.7;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.25;letter-spacing:-.02em;margin:0}
+a{color:var(--accent-ink);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.92em}
+p{margin:.6em 0}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+.band{padding:72px 0;border-top:1px solid var(--line)}
+.band.alt{background:var(--surface)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px}
+.band h2{font-size:30px;margin-bottom:8px}
+.lead{color:var(--muted);font-size:17px;max-width:62ch;margin:0 0 28px}
+
+/* nav */
+.topnav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topnav .wrap{display:flex;align-items:center;gap:8px;height:56px}
+.brand{font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.brand b{color:var(--accent)}
+.topnav nav{display:flex;gap:4px;flex-wrap:wrap}
+.topnav nav a{color:var(--muted);font-size:13.5px;padding:6px 10px;border-radius:7px}
+.topnav nav a:hover{color:var(--ink);background:var(--ground);text-decoration:none}
+
+/* hero */
+.hero{background:var(--ink-deep);color:#fff;border:0;padding:84px 0 76px;
+  background-image:radial-gradient(900px 380px at 78% -8%,rgba(91,61,245,.42),transparent 60%);}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero .eyebrow{color:#a89bff}
+.hero h1{font-size:46px;letter-spacing:-.03em}
+.hero h1 .g{background:linear-gradient(90deg,#a89bff,#5b3df5);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.hero p{color:#b9bfce;font-size:18px;max-width:46ch}
+.scanrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);color:#e7e9f0}
+.chip .dot{width:9px;height:9px;border-radius:50%}
+/* terminal / chat mock */
+.term{background:var(--code-bg);border:1px solid #262a36;border-radius:14px;overflow:hidden;
+  box-shadow:0 24px 60px -24px rgba(0,0,0,.7)}
+.term .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#1b1e28;
+  border-bottom:1px solid #262a36}
+.term .bar i{width:11px;height:11px;border-radius:50%;display:block}
+.term .bar span{margin-left:8px;font:600 11px/1 var(--mono);color:var(--code-dim);letter-spacing:.04em}
+.term .body{padding:16px 16px 18px;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--code-fg)}
+.term .you{color:#fff}
+.term .you::before{content:"› ";color:#a89bff}
+.term .run{color:#7fd0c4}
+.term .run::before{content:"⚙ ";}
+.term .ok{color:#7ee0a0}
+.term .ok::before{content:"✓ ";}
+.term .dim{color:var(--code-dim)}
+
+/* code block */
+pre{background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:16px 18px;
+  overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.6;margin:14px 0;
+  border:1px solid #232734}
+pre .c{color:var(--code-dim)}
+pre .k{color:#a89bff}
+pre .s{color:#9fe0b0}
+.inline{background:var(--accent-soft);color:var(--accent-ink);padding:1.5px 6px;border-radius:5px;
+  font-family:var(--mono);font-size:.88em;white-space:nowrap}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;
+  border-top:3px solid var(--c)}
+.card h3{font-size:18px;margin-bottom:6px}
+.card .tag{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.card p{color:var(--muted);font-size:14.5px;margin:.5em 0 0}
+.card ul{margin:.7em 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+.card li{margin:.25em 0}
+
+/* steps */
+.step{display:grid;grid-template-columns:38px 1fr;gap:16px;margin:26px 0}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.step h3{font-size:18px;margin-bottom:2px}
+.step .sub{color:var(--muted);font-size:14px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fafbfc;font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--muted);
+  text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td code{background:var(--ground);padding:1.5px 6px;border-radius:5px}
+
+/* callout */
+.note{display:flex;gap:12px;background:var(--accent-soft);border:1px solid #d9d2ff;
+  border-radius:12px;padding:14px 16px;margin:18px 0;font-size:14.5px;color:#34306a}
+.note.warn{background:#fff4e8;border-color:#ffd9ab;color:#7a4a13}
+.note b{display:block;margin-bottom:2px}
+.note .ic{font-size:18px;line-height:1.4}
+
+/* scenario */
+.scn{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 22px 22px;
+  margin:18px 0}
+.scn .head{display:flex;align-items:center;gap:10px;padding:16px 0 4px}
+.scn .head .badge{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;background:var(--c);padding:5px 9px;border-radius:6px}
+.scn .head h3{font-size:17px}
+
+/* details */
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:12px 0;
+  overflow:hidden}
+details>summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none;
+  display:flex;justify-content:space-between;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"＋";color:var(--accent);font-weight:700}
+details[open]>summary::after{content:"－"}
+details .inner{padding:0 18px 8px}
+
+/* footer */
+.foot{background:var(--ink-deep);color:#8b93a7;padding:34px 0;font-size:13.5px}
+.foot .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.foot b{color:#fff}
+
+@media(max-width:820px){
+  .hero .wrap{grid-template-columns:1fr;gap:32px}
+  .hero h1{font-size:36px}
+  .cards{grid-template-columns:1fr}
+  .topnav nav{display:none}
+  .band{padding:52px 0}
+}
+</style>
+</head>
+<body>
+<header class="topnav">
+<div class="wrap">
+  <div class="brand"><b>codescan</b>-mcp</div>
+  <nav>
+    <a href="#what">能做什麼</a>
+    <a href="#req">環境</a>
+    <a href="#install">安裝</a>
+    <a href="#config">設定</a>
+    <a href="#register">註冊</a>
+    <a href="#usage">開始用</a>
+    <a href="#tools">工具速查</a>
+    <a href="#trouble">排解</a>
+  </nav>
+</div></header>
+<main>
+<section class="hero" id="top">
+<div class="wrap">
+  <div>
+    <div class="eyebrow">三合一程式碼掃描 · MCP Server</div>
+    <h1>在 Claude Code 裡<br>用<span class="g">一句中文</span>跑完整套掃描</h1>
+    <p>codescan-mcp 把 Checkmarx、SonarQube、Mend 三個掃描器包成 22 個 MCP 工具。
+       你不必背指令、不必開三套網頁後台 —— 在對話框講一句話，Claude 替你上傳、掃描、輪詢、下載報告。</p>
+    <div class="scanrow">
+      <span class="chip"><span class="dot" style="background:#e08145"></span>Checkmarx · SAST 原始碼弱掃</span>
+      <span class="chip"><span class="dot" style="background:#5b94f0"></span>SonarQube · 程式碼品質</span>
+      <span class="chip"><span class="dot" style="background:#a78bfa"></span>Mend · 套件 SCA 弱掃</span>
+    </div>
+  </div>
+  <div class="term">
+    <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Claude Code</span></div>
+    <div class="body">
+      <div class="you">幫我跑 sh-web 的 Checkmarx 掃描，報告放桌面</div>
+      <div class="run dim">checkmarx_upload_zip · sh-web (21701)</div>
+      <div class="run dim">checkmarx_create_scan → 輪詢中…</div>
+      <div class="run dim">checkmarx_download_report (PDF)</div>
+      <div class="ok">掃描完成：High 0 / Medium 3，報告已存到桌面</div>
+    </div>
+  </div>
+</div></section>
+<section class="band" id="what">
+<div class="wrap">
+  <div class="eyebrow">能做什麼</div>
+  <h2>三個掃描器，一個對話框</h2>
+  <p class="lead">每個掃描器原本都有各自的 CLI、網頁後台與認證方式。codescan-mcp 把它們統一成 MCP 工具，
+     再交給 Claude 用自然語言編排。</p>
+  <div class="cards">
+    <div class="card" style="--c:var(--sast)">
+      <div class="tag">SAST · 12 工具</div>
+      <h3>Checkmarx CxSAST</h3>
+      <p>原始碼靜態安全掃描（黑掃）。找 SQL Injection、XSS 這類寫在程式裡的漏洞。</p>
+      <ul>
+        <li>壓縮原始碼 → 上傳 → 觸發掃描</li>
+        <li>輪詢進度、取得高/中/低統計</li>
+        <li>下載 PDF，或解析 XML 弱點清單</li>
+      </ul>
+    </div>
+    <div class="card" style="--c:var(--qual)">
+      <div class="tag">品質 · 7 工具</div>
+      <h3>SonarQube</h3>
+      <p>程式碼品質與技術債。透過 Maven 觸發掃描，查 issues、measures、Quality Gate。</p>
+      <ul>
+        <li>一行觸發 <code>mvn sonar:sonar</code></li>
+        <li><code>summary</code> 一次拿齊指標＋問題＋Gate</li>
+        <li>比對兩次掃描差異（新增/已修）</li>
+      </ul>
+    </div>
+    <div class="card" style="--c:var(--sca)">
+      <div class="tag">SCA · 3 工具</div>
+      <h3>Mend（WhiteSource）</h3>
+      <p>第三方套件弱點掃描（弱掃）。找你引用的 library 有沒有已知 CVE。</p>
+      <ul>
+        <li>解壓 WAR/JAR → 跑 Unified Agent</li>
+        <li>取回 Mend 風險報告 PDF</li>
+        <li>純 Python 實作，取代舊 bat/exe</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+<section class="band alt" id="req">
+<div class="wrap">
+  <div class="eyebrow">環境需求</div>
+  <h2>動手前先備齊</h2>
+  <p class="lead">Python 一定要裝；JDK / Maven 只有要用 SonarQube 或 Mend 掃描才需要。</p>
+  <table>
+    <thead><tr><th>元件</th><th>版本</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td><b>Python</b></td><td>≥ 3.12</td><td>跑 MCP server 本體（venv + mcp[cli] + httpx）</td></tr>
+      <tr><td><b>JDK</b></td><td>11+ 建議</td><td>SonarQube 透過 Maven 掃描時需要</td></tr>
+      <tr><td><b>Maven</b></td><td>≥ 3.8</td><td>SonarQube / Mend 掃描以 subprocess 呼叫</td></tr>
+      <tr><td><code>wss-unified-agent.jar</code></td><td>最新版</td><td>Mend SCA 掃描，<b>需自行下載</b>（見下方安裝）</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <span class="ic">ℹ</span>
+    <div><b>只想用 Checkmarx？</b>那 JDK / Maven / Mend jar 都可以先跳過，裝完 Python 就能開掃。</div>
+  </div>
+</div></section>
+<section class="band" id="install">
+<div class="wrap">
+  <div class="eyebrow">安裝</div>
+  <h2>從零裝起</h2>
+  <p class="lead">以下指令在 <b>Git Bash</b> 執行（Windows）。公司網路需要帶 proxy；在家或內網直連可省略 <code>--proxy</code>。</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <div>
+      <h3>Clone 並建立虛擬環境</h3>
+      <div class="sub">把專案抓下來，建一個獨立的 Python 環境，不污染系統。</div>
+<pre><span class="c"># 取得專案</span>
+git clone &lt;repo-url&gt; codescan-mcp
+cd codescan-mcp
+
+<span class="c"># 建立並啟用 venv</span>
+python -m venv .venv
+source .venv/Scripts/activate     <span class="c"># Windows Git Bash</span>
+<span class="c"># source .venv/bin/activate       # macOS / Linux</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <div>
+      <h3>安裝套件</h3>
+      <div class="sub">用 editable 模式安裝；公司網路務必帶 proxy，否則 pip 連不出去。</div>
+<pre>pip install -e . --proxy http://fwgate.pcdc.com.tw:8080
+<span class="c"># 無需 proxy 時：pip install -e .</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">3</div>
+    <div>
+      <h3>下載 Mend Unified Agent（只有要用 Mend 才需要）</h3>
+      <div class="sub">登入 Mend SaaS → Integrate → Unified Agent 下載，放到 <code>whitesource-bin/</code>。</div>
+<pre><span class="c"># 放到這個路徑（已被 .gitignore 排除，不會進版控）</span>
+whitesource-bin/wss-unified-agent.jar</pre>
+    </div>
+  </div>
+</div></section>
+<section class="band alt" id="config">
+<div class="wrap">
+  <div class="eyebrow">設定</div>
+  <h2>設定 config.yaml</h2>
+  <p class="lead">複製範本後填入各掃描器的位址。密碼、token 不寫死在檔案裡，而是用
+     <code>${ENV_VAR}</code> 由環境變數注入（下一節在 <code>~/.claude.json</code> 設定）。</p>
+<pre><span class="c"># config.yaml 已被 .gitignore 排除，不會進版控</span>
+cp config.example.yaml config.yaml</pre>
+<pre><span class="k">checkmarx</span>:
+  baseUrl: <span class="s">"https://&lt;your-checkmarx-host&gt;"</span>
+  clientId: <span class="s">"resource_owner_client"</span>
+  clientSecret: <span class="s">"${CX_CLIENT_SECRET}"</span>
+  scope: <span class="s">"sast_rest_api"</span>
+<span class="k">sonarqube</span>:
+  baseUrl: <span class="s">"http://&lt;your-sonarqube-host&gt;:9000"</span>
+  token: <span class="s">"${SONARQUBE_TOKEN}"</span>
+<span class="k">whitesource</span>:
+  workDir: <span class="s">"C:\\Users\\&lt;you&gt;\\workspace\\utils\\codescan-mcp\\whitesource-bin"</span>
+  userKey: <span class="s">"${MEND_USER_KEY}"</span>
+  agentJar: <span class="s">"wss-unified-agent.jar"</span>
+  apiUrl: <span class="s">"https://saas.whitesourcesoftware.com/api/v1.4"</span></pre>
+
+  <h3 style="margin-top:34px;font-size:18px">需要哪些環境變數</h3>
+  <table>
+    <thead><tr><th>環境變數</th><th>對應功能</th><th>讀取方式</th></tr></thead>
+    <tbody>
+      <tr><td><code>CX_USERNAME</code></td><td>Checkmarx 登入帳號</td><td>server 直接讀 os.environ</td></tr>
+      <tr><td><code>CX_PASSWORD</code></td><td>Checkmarx 登入密碼</td><td>server 直接讀 os.environ</td></tr>
+      <tr><td><code>CX_CLIENT_SECRET</code></td><td>Checkmarx OAuth2 client secret</td><td>config <code>${}</code> 展開</td></tr>
+      <tr><td><code>SONARQUBE_TOKEN</code></td><td>SonarQube PAT（<code>sqp_…</code>）</td><td>config <code>${}</code> 展開</td></tr>
+      <tr><td><code>MEND_USER_KEY</code></td><td>Mend User Key</td><td>config <code>${}</code> 展開</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <span class="ic">🔒</span>
+    <div><b>機密零落地</b>config.yaml、token 檔、*.config、.jar 全被 .gitignore 排除；token 欄位以 <code>SecretStr</code> 保護，log 前會遮罩。放心填，不會被 commit 出去。</div>
+  </div>
+</div></section>
+<section class="band" id="mend">
+<div class="wrap">
+  <div class="eyebrow">選用</div>
+  <h2>Mend 範本設定</h2>
+  <p class="lead">這一節<b>只有要用 Mend（弱掃）才需要</b>。不跑 Mend 的話整段可以跳過，直接看下一節註冊 MCP。</p>
+  <p>三類範本檔位於 <code>whitesource-bin/</code>，各自複製成真值檔（真值檔都已被 .gitignore 排除）：</p>
+
+  <details>
+    <summary><span>① scan.txt — 掃描目標清單</span></summary>
+    <div class="inner">
+      <p>格式 <code>名稱=config路徑,解壓目錄,war/jar路徑</code>。把 <code>&lt;WHITESOURCE_DIR&gt;</code> 換成
+         <code>whitesource-bin/</code> 絕對路徑、<code>&lt;PROJECT_DIR&gt;</code> 換成專案根。範本含 sh-web / sh-job / sh-event / sh-bk / sh-article 五行。</p>
+<pre>cp whitesource-bin/scan.txt.template whitesource-bin/scan.txt</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary><span>② token.txt — 各專案 Project Token</span></summary>
+    <div class="inner">
+      <p>格式 <code>名稱=projectToken</code>，填入各專案在 Mend SaaS 的 Project Token。</p>
+<pre>cp whitesource-bin/token.txt.template whitesource-bin/token.txt</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary><span>③ scan-config/*.config — 各專案 Unified Agent 設定</span></summary>
+    <div class="inner">
+      <p>至少要填 <code>apiKey</code>（Organization API Key）、<code>projectToken</code>（與 token.txt 同值）、<code>projectName</code>。</p>
+<pre>cp whitesource-bin/scan-config/wss-EXAMPLE.config.template \
+   whitesource-bin/scan-config/wss-&lt;PROJECT&gt;.config</pre>
+    </div>
+  </details>
+</div></section>
+<section class="band alt" id="register">
+<div class="wrap">
+  <div class="eyebrow">註冊</div>
+  <h2>把 MCP server 接上 Claude Code</h2>
+  <p class="lead">在 <code>~/.claude.json</code> 的 <code>mcpServers</code> 區塊加入下面這段。
+     密碼與 token 寫在這裡的 <code>env</code>，再由 config.yaml 的 <code>${}</code> 展開。</p>
+  <div class="note warn">
+    <span class="ic">⚠</span>
+    <div><b>是 ~/.claude.json，不是 ~/.mcp.json</b>很多人改錯檔案，結果工具一直不出現。認明 <code>.claude.json</code>。</div>
+  </div>
+<pre>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"codescan-mcp"</span>: {
+      <span class="k">"command"</span>: <span class="s">"C:\\Users\\&lt;you&gt;\\workspace\\utils\\codescan-mcp\\.venv\\Scripts\\python.exe"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-m"</span>, <span class="s">"codescan_mcp.server"</span>],
+      <span class="k">"cwd"</span>: <span class="s">"C:\\Users\\&lt;you&gt;\\workspace\\utils\\codescan-mcp"</span>,
+      <span class="k">"env"</span>: {
+        <span class="k">"SONARQUBE_TOKEN"</span>: <span class="s">"&lt;sqp_...&gt;"</span>,
+        <span class="k">"CX_USERNAME"</span>: <span class="s">"&lt;username&gt;"</span>,
+        <span class="k">"CX_PASSWORD"</span>: <span class="s">"&lt;password&gt;"</span>,
+        <span class="k">"CX_CLIENT_SECRET"</span>: <span class="s">"&lt;client_secret&gt;"</span>,
+        <span class="k">"MEND_USER_KEY"</span>: <span class="s">"&lt;user_key&gt;"</span>
+      }
+    }
+  }
+}</pre>
+  <p>改完<b>重開 Claude Code</b>，讓它重新載入 MCP server。想先手動確認 server 能起來：</p>
+<pre>source .venv/Scripts/activate
+python -m codescan_mcp.server   <span class="c"># 會停在等 stdin，按 Ctrl+C 結束即正常</span>
+
+<span class="c"># 跑測試（94 個應全過）</span>
+python -m pytest -v</pre>
+  <div class="note">
+    <span class="ic">✓</span>
+    <div><b>怎麼算接好了</b>重開後在 Claude Code 問「列出 codescan-mcp 的工具」，看得到 <code>checkmarx_*</code>、<code>sonarqube_*</code>、<code>whitesource_*</code> 就成功了。</div>
+  </div>
+</div></section>
+<section class="band" id="usage">
+<div class="wrap">
+  <div class="eyebrow">開始用</div>
+  <h2>用講的就好</h2>
+  <p class="lead">接好之後，平常不會直接喊工具名稱 —— 你用中文描述要做的事，Claude 自己挑工具、串流程。
+     依你機器上有沒有裝「編排 skill」，有兩條路：</p>
+
+  <div class="cards" style="grid-template-columns:1fr 1fr">
+    <div class="card" style="--c:var(--accent)">
+      <div class="tag">路 A · 有 skill</div>
+      <h3>一句話跑完整套流程</h3>
+      <p>裝了 <code>checkmarx-scan</code> / <code>whitesource-scan</code> / <code>checkmarx-fix</code> 這類 skill 時，
+         一句話就涵蓋壓縮→上傳→掃描→輪詢→下載報告。skill 知道 SmarterHome 各專案對應的 Checkmarx project id。</p>
+    </div>
+    <div class="card" style="--c:var(--muted)">
+      <div class="tag">路 B · 沒 skill</div>
+      <h3>直接用自然語言點工具</h3>
+      <p>沒有那些 skill 也完全能用 —— 直接描述需求，Claude 會逐個呼叫 MCP 工具。
+         只是流程的每一步你可能要多講幾句（例如先列出專案拿到 id）。</p>
+    </div>
+  </div>
+  <div class="note">
+    <span class="ic">ℹ</span>
+    <div><b>關於 skill</b>那三個編排 skill 目前是個人 skill、且為 SmarterHome 系列量身設定，<b>同事機器上不一定有</b>。
+      沒有的話走「路 B」一樣能掃，下面每個情境都會標出兩條路的差異。</div>
+  </div>
+
+  <h3 style="margin-top:38px;font-size:20px">情境對話範例</h3>
+
+  <div class="scn" style="--c:var(--sast)">
+    <div class="head"><span class="badge">Checkmarx · SAST</span><h3>跑一次原始碼安全掃描</h3></div>
+    <div class="term">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>路 A · 有 checkmarx-scan skill</span></div>
+      <div class="body">
+        <div class="you">幫 sh-web 跑一次 Checkmarx 黑掃，報告放 D:\reports</div>
+        <div class="dim">→ skill 問你要掃哪些專案、報告資料夾</div>
+        <div class="run dim">壓縮原始碼 → checkmarx_upload_zip → checkmarx_create_scan</div>
+        <div class="run dim">輪詢 checkmarx_get_scan 直到完成</div>
+        <div class="run dim">checkmarx_create_report → download_report (PDF)</div>
+        <div class="ok">High 0 / Medium 3 / Low 12，PDF 已存到 D:\reports</div>
+      </div>
+    </div>
+    <div class="term" style="margin-top:14px">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>路 B · 沒 skill，直接點工具</span></div>
+      <div class="body">
+        <div class="you">codescan 列出名稱有 sh-web 的 Checkmarx 專案</div>
+        <div class="run dim">checkmarx_list_projects(project_name="sh-web") → id 21701</div>
+        <div class="you">把這包原始碼上傳到 21701 然後開掃，掃完抓 PDF 給我</div>
+        <div class="run dim">upload_zip → create_scan → get_scan(輪詢) → create_report → download_report</div>
+        <div class="ok">掃描完成，報告已下載</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scn" style="--c:var(--qual)">
+    <div class="head"><span class="badge">SonarQube · 品質</span><h3>看一個專案的程式碼品質</h3></div>
+    <div class="term">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>SonarQube 沒有對應 skill，直接自然語言觸發</span></div>
+      <div class="body">
+        <div class="you">幫我掃 madp4 的程式碼品質，掃完給我重點摘要</div>
+        <div class="run dim">sonarqube_scan(project_path, project_key="madp4")</div>
+        <div class="dim">→ mvn sonar:sonar -Dmaven.test.skip=true，輪詢 CE task</div>
+        <div class="run dim">sonarqube_summary(project_key="madp4")</div>
+        <div class="ok">Quality Gate: PASSED · Bugs 2 / Vulnerabilities 0 / Code Smells 48 / 重複率 1.2%</div>
+        <div class="you">跟上次掃的結果比，哪些是新增的問題？</div>
+        <div class="run dim">sonarqube_diff(current.json, baseline.json) → 新增 3、已修 5</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scn" style="--c:var(--sca)">
+    <div class="head"><span class="badge">Mend · SCA</span><h3>跑套件弱點掃描並取報告</h3></div>
+    <div class="term">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>路 A · 有 whitesource-scan skill</span></div>
+      <div class="body">
+        <div class="you">幫 sh-web、sh-job 跑 Mend 弱掃，報告整理好給我</div>
+        <div class="run dim">whitesource_scan("sh-web,sh-job") → 解 WAR、跑 Unified Agent</div>
+        <div class="run dim">whitesource_report → 取 Mend 風險報告 PDF（蓋時間戳）</div>
+        <div class="ok">兩個專案掃完，PDF 已整理到報告資料夾</div>
+      </div>
+    </div>
+    <div class="term" style="margin-top:14px">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>路 B · 沒 skill，直接點工具</span></div>
+      <div class="body">
+        <div class="you">codescan 有哪些 Mend 掃描目標？</div>
+        <div class="run dim">whitesource_list_projects() → 讀 scan.txt 列出清單</div>
+        <div class="you">掃 sh-web，掃完幫我抓報告</div>
+        <div class="run dim">whitesource_scan("sh-web") → whitesource_report("sh-web")</div>
+        <div class="ok">掃描與報告完成</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scn" style="--c:var(--sast)">
+    <div class="head"><span class="badge">Checkmarx-fix · 修漏洞</span><h3>把掃出來的漏洞修掉</h3></div>
+    <div class="term">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>路 A · 有 checkmarx-fix skill</span></div>
+      <div class="body">
+        <div class="you">sh-web 這次掃出的 Critical / High 幫我修掉</div>
+        <div class="run dim">從 develop 開 fix branch</div>
+        <div class="run dim">逐筆套 sanitizer 修法 → 重掃 → 驗證</div>
+        <div class="dim">每筆最多嘗試 3 次，修到 active Critical + High = 0</div>
+        <div class="ok">已修完並重掃驗證，Critical / High 歸零</div>
+      </div>
+    </div>
+    <div class="note" style="margin:14px 0 0">
+      <span class="ic">ℹ</span>
+      <div>沒有這個 skill 時，可以請 Claude 用 <code>checkmarx_parse_xml_report</code> 把弱點清單拉出來，再針對個別 finding 討論修法 —— 只是不會自動跑「開 branch → 重掃驗證」整套。</div>
+    </div>
+  </div>
+</div></section>
+<section class="band alt" id="tools">
+<div class="wrap">
+  <div class="eyebrow">附錄</div>
+  <h2>22 個工具速查</h2>
+  <p class="lead">平常用自然語言就好，不用記這些。這張表是給你想知道「Claude 背後到底點了什麼」或要精準指定某個動作時查的。</p>
+
+  <details open>
+    <summary><span style="color:var(--sast)">Checkmarx · SAST（12）</span></summary>
+    <div class="inner">
+    <table>
+      <thead><tr><th>工具</th><th>做什麼</th></tr></thead>
+      <tbody>
+        <tr><td><code>checkmarx_list_projects</code></td><td>列專案（可帶 project_name / team_id 過濾）</td></tr>
+        <tr><td><code>checkmarx_get_project</code></td><td>查單一專案，回 sourceType（local/git/svn…）</td></tr>
+        <tr><td><code>checkmarx_upload_zip</code></td><td>上傳原始碼 zip 到指定專案</td></tr>
+        <tr><td><code>checkmarx_create_scan</code></td><td>觸發掃描（可設 incremental / public / force）</td></tr>
+        <tr><td><code>checkmarx_list_scans</code></td><td>列掃描（新到舊；找最新用 project_id + last=1）</td></tr>
+        <tr><td><code>checkmarx_get_scan</code></td><td>查掃描狀態</td></tr>
+        <tr><td><code>checkmarx_get_scan_queue</code></td><td>查排隊進度 %（掃完 queue 釋放，改用 get_scan）</td></tr>
+        <tr><td><code>checkmarx_get_scan_statistics</code></td><td>高 / 中 / 低 / 資訊 各幾筆</td></tr>
+        <tr><td><code>checkmarx_create_report</code></td><td>產報告（PDF / RTF / CSV / XML）</td></tr>
+        <tr><td><code>checkmarx_get_report_status</code></td><td>查報告狀態（InProcess / Created / Failed）</td></tr>
+        <tr><td><code>checkmarx_download_report</code></td><td>下載報告到指定路徑</td></tr>
+        <tr><td><code>checkmarx_parse_xml_report</code></td><td>串流解析 XML 弱點清單（severity 一次一個，避免撐爆 context）</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  <details>
+    <summary><span style="color:var(--qual)">SonarQube · 品質（7）</span></summary>
+    <div class="inner">
+    <table>
+      <thead><tr><th>工具</th><th>做什麼</th></tr></thead>
+      <tbody>
+        <tr><td><code>sonarqube_scan</code></td><td>Maven 觸發掃描（固定 <code>-Dmaven.test.skip=true</code>，非 -DskipTests）</td></tr>
+        <tr><td><code>sonarqube_task_status</code></td><td>查 CE task（SUCCESS / IN_PROGRESS / FAILED / CANCELED）</td></tr>
+        <tr><td><code>sonarqube_measures</code></td><td>數字指標（bugs、coverage、重複率…）</td></tr>
+        <tr><td><code>sonarqube_issues</code></td><td>逐筆問題清單（可依 severity / type 過濾、存 JSON）</td></tr>
+        <tr><td><code>sonarqube_quality_gate</code></td><td>Quality Gate 過 / 沒過</td></tr>
+        <tr><td><code>sonarqube_summary</code></td><td><b>首選入口</b>：一次拿齊 measures + issues + gate</td></tr>
+        <tr><td><code>sonarqube_diff</code></td><td>比兩份 issues JSON（新增 / 已修）</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  <details>
+    <summary><span style="color:var(--sca)">Mend（WhiteSource）· SCA（3）</span></summary>
+    <div class="inner">
+    <table>
+      <thead><tr><th>工具</th><th>做什麼</th></tr></thead>
+      <tbody>
+        <tr><td><code>whitesource_list_projects</code></td><td>讀 scan.txt，列出可掃的專案</td></tr>
+        <tr><td><code>whitesource_scan</code></td><td>掃描（多專案用逗號分隔，如 "sh-web,sh-job"；自動 unset proxy）</td></tr>
+        <tr><td><code>whitesource_report</code></td><td>取 Mend 風險報告 PDF 並蓋時間戳</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+</div></section>
+<section class="band" id="trouble">
+<div class="wrap">
+  <div class="eyebrow">疑難排解</div>
+  <h2>卡住了？對照這張表</h2>
+  <table>
+    <thead><tr><th>症狀</th><th>原因 / 解法</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>「checkmarx 未設定：環境變數 CX_USERNAME… 未傳入」</td>
+        <td><code>~/.claude.json</code> 的 <code>env</code> 沒設，或設了沒重開 Claude Code。</td>
+      </tr>
+      <tr>
+        <td>「xxx 未設定：config.yaml 缺少 xxx section」</td>
+        <td>忘了 <code>cp config.example.yaml config.yaml</code>，或該段沒填。</td>
+      </tr>
+      <tr>
+        <td>工具完全不出現</td>
+        <td>多半是改錯檔 —— 要改 <code>~/.claude.json</code>，<b>不是</b> <code>~/.mcp.json</code>；改完要重開。</td>
+      </tr>
+      <tr>
+        <td>pip install 一直失敗 / timeout</td>
+        <td>公司網路忘了帶 proxy：<code>--proxy http://fwgate.pcdc.com.tw:8080</code>。</td>
+      </tr>
+      <tr>
+        <td>SonarQube 首次掃描編譯失敗</td>
+        <td>用到了 <code>-DskipTests</code>（仍會編 test code）。維持預設 <code>skip_tests=True</code>（即 <code>-Dmaven.test.skip=true</code>）。</td>
+      </tr>
+      <tr>
+        <td>Mend jar 連不到 Mend SaaS</td>
+        <td>proxy 沒 unset。工具內建會自動處理；只有你手動跑 jar 才需自己 <code>unset HTTP_PROXY HTTPS_PROXY</code>。</td>
+      </tr>
+      <tr>
+        <td>改了 Checkmarx 帳密還是用舊的</td>
+        <td>token 取得後會 cache，<b>server 重啟才更新</b>。重開 Claude Code 即可。</td>
+      </tr>
+    </tbody>
+  </table>
+</div></section>
+</main>
+<footer class="foot">
+<div class="wrap">
+  <div><b>codescan-mcp</b> · Checkmarx + SonarQube + Mend 三合一 MCP Server</div>
+  <div>細節以 repo 內 README · ARCHITECTURE · CLAUDE.md 為準</div>
+</div></footer>
+</body>
+</html>

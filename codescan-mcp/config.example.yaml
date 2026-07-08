@@ -1,0 +1,20 @@
+checkmarx:
+  baseUrl: "https://<your-checkmarx-host>"
+  clientId: "resource_owner_client"
+  # CxSAST 8.6+ 固定值 014DF517-39D1-4453-B7B3-9930C563627C
+  # 官方文件: https://docs.checkmarx.com/en/34965-278101-using-the-cxsast--rest--api--v8-6-0-and-up-.html
+  clientSecret: "${CX_CLIENT_SECRET}"
+  scope: "sast_rest_api"
+
+sonarqube:
+  baseUrl: "http://<your-sonarqube-host>:9000"
+  token: "${SONARQUBE_TOKEN}"
+
+whitesource:
+  workDir: "C:\\Users\\<you>\\workspace\\utils\\codescan-mcp\\whitesource-bin"
+  userKey: "${MEND_USER_KEY}"
+  agentJar: "wss-unified-agent.jar"
+  apiUrl: "https://saas.whitesourcesoftware.com/api/v1.4"
+
+proxy:
+  url: "http://<proxy-host>:<proxy-port>"   # 公司內部 proxy；實際值見 README

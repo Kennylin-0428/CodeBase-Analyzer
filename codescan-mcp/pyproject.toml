@@ -1,0 +1,33 @@
+[project]
+name = "codescan-mcp"
+version = "0.1.0"
+description = "弱掃 / 程式碼掃描 MCP Server — Checkmarx (SAST), WhiteSource/Mend (SCA), SonarQube (品質)"
+requires-python = ">=3.12"
+
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "httpx>=0.27",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "pyyaml>=6.0",
+    "pypdf>=6.0",        # whitesource report PDF 疊頁
+    "reportlab>=4.0",    # whitesource report 蓋時間戳
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "respx>=0.21",       # mock httpx
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

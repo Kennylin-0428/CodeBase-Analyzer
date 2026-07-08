@@ -1,0 +1,15 @@
+# 格式：名稱=config路徑,掃描資料夾,war/jar路徑
+# col1 config路徑   ：Unified Agent 設定檔（-c），含 apiKey / projectToken / projectName。← MCP 掃描階段讀
+# col2 掃描資料夾   ：Unified Agent 實際掃描的目錄（-d），通常是 WAR 解開後的 WEB-INF\lib。← MCP 掃描階段讀
+# col3 war/jar路徑  ：要重建並解壓的成品。← MCP 掃描階段不讀；由上層 skill 備料用
+#
+# 備料（mvn 重建 → 解壓 col3 的 WAR 使內容落在 col2）由 skill 在呼叫
+# whitesource_scan 前完成；MCP 的 scan 只對 col2 跑 Unified Agent。
+#
+# 請將 <WHITESOURCE_DIR> 替換為 whitesource 工具目錄的絕對路徑
+# 請將 <PROJECT_DIR> 替換為專案根目錄的絕對路徑
+sh-web=<WHITESOURCE_DIR>\scan-config\wss-SH-web.config,<WHITESOURCE_DIR>\temp\SmarterHome-web\WEB-INF\lib,<PROJECT_DIR>\smarterhome-web\target\SmarterHome-web.war
+sh-job=<WHITESOURCE_DIR>\scan-config\wss-SH-job.config,<WHITESOURCE_DIR>\temp\SmarterHome-job\WEB-INF\lib,<PROJECT_DIR>\smarterhome-job\target\SmarterHome-job.war
+sh-event=<WHITESOURCE_DIR>\scan-config\wss-SH-event.config,<WHITESOURCE_DIR>\temp\SmarterHome-event\WEB-INF\lib,<PROJECT_DIR>\smarterhome-event\target\SmarterHome-event.war
+sh-bk=<WHITESOURCE_DIR>\scan-config\wss-SH-bk.config,<WHITESOURCE_DIR>\temp\SmarterHome-backend\WEB-INF\lib,<PROJECT_DIR>\smarterhome-backend\target\SmarterHome-backend.war
+sh-article=<WHITESOURCE_DIR>\scan-config\wss-SH-article.config,<WHITESOURCE_DIR>\temp\SmarterHome-article\WEB-INF\lib,<PROJECT_DIR>\smarterhome-article\target\SmarterHome-article.war

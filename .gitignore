@@ -1,0 +1,17 @@
+# venv / 快取
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.playwright-cli/
+
+# 實際設定（含機密）
+config.yaml
+
+# whitesource 真值與大檔（只進 *.template）
+**/whitesource-bin/scan.txt
+**/whitesource-bin/token.txt
+**/whitesource-bin/scan-config/*.config
+**/whitesource-bin/temp/
+**/whitesource-bin/*.jar
+**/whitesource-bin/*.exe

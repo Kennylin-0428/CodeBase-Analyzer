@@ -1,0 +1,7 @@
+# 格式：名稱=API_TOKEN
+# 請將 <YOUR_API_TOKEN> 替換為各專案對應的 Mend (WhiteSource) API Token
+sh-web=<YOUR_API_TOKEN>
+sh-job=<YOUR_API_TOKEN>
+sh-event=<YOUR_API_TOKEN>
+sh-bk=<YOUR_API_TOKEN>
+sh-article=<YOUR_API_TOKEN>
