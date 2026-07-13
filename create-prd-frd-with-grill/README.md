@@ -8,11 +8,14 @@
 
 ## 本專案內容
 
-| 檔案 | 說明 |
-|------|------|
-| [`SKILL_create-prd-frd-with-grill.md`](SKILL_create-prd-frd-with-grill.md) | 主流程 Skill 規格 — 定義觸發條件、9 步工作流程、拷問紀律與交付物。 |
-| [`ProjectWithGrillInstructions.md`](ProjectWithGrillInstructions.md) | Project Instructions（Grill 版）— 掛在 Project 上的預設行為與守則，指向上面的 Skill。 |
-| `screenshots/` | 操作截圖（下文各步驟會標明檔名）。 |
+| 檔案 | 給哪個方法用 | 說明 |
+|------|------|------|
+| [`SKILL_create-prd-frd-with-grill.md`](SKILL_create-prd-frd-with-grill.md) | 方式一 | 主流程 Skill 規格 — 定義觸發條件、9 步工作流程、拷問紀律與交付物。以 Project Knowledge 檔案方式載入。 |
+| [`ProjectWithGrillInstructions.md`](ProjectWithGrillInstructions.md) | 方式一 | Project Instructions（Grill 版）— 掛在 Project 上的預設行為與守則，指向上面的 Skill。 |
+| [`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill) | 方式二 | **打包好的 skill 檔**（實為 zip，內含 `create-prd-frd-with-grill/SKILL.md`，帶 YAML frontmatter 的 `name` / `description`），可直接在 Claude 的 **Add skill** 上傳匯入。內容與方式一的 Skill 一致，並把方式一由 Instructions 提供的預設行為內化到 §0。 |
+| `screenshots/` | — | 操作截圖（下文各步驟會標明檔名）。 |
+
+> **兩個方法做的事完全一樣**（同一套 9 步 grill 流程、同一組交付物），差別只在載入方式：方式一把 Instructions + Skill 掛在 Project；方式二把 [`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill) 這個 skill 檔直接加進 Claude。維護時若要改流程內容，需解開此檔改內容再重新打包（見文末「修改與重新打包」）。
 
 ### 產出的交付物（雙平台預設）
 
@@ -55,19 +58,22 @@
 
 ---
 
-### 方式二：在 Claude 加入 Skill 後，直接在對話中寫需求
+### 方式二：在 Claude 加入 Skill 套件後，直接在對話中寫需求
 
-若不想建 Project，也可以把 skill 加進 Claude，然後在 Chat / Cowork / Code 的對話框直接叫用。適合一次性、臨時的產出。
+若不想建 Project，也可以把本專案的 skill 檔加進 Claude，然後在 Chat / Cowork / Code 的對話框直接叫用。適合一次性、臨時的產出。做的事與方式一完全一樣（同一套 grill 流程、同一組交付物），只是載入格式不同：
+
+- 方式一：把 Skill 當 **Project Knowledge 檔案**（`SKILL_create-prd-frd-with-grill.md`）+ Instructions 一起掛上。
+- 方式二：把 [`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill) 這個 **skill 檔**匯入。檔案內是 `create-prd-frd-with-grill/SKILL.md`，帶有 skill 標準需要的 YAML frontmatter（`name: create-prd-frd-with-grill`、`description`），Claude 才能辨識並自動觸發；同時把方式一由 Instructions 提供的預設行為（未指定就預設雙平台、完整一組全產）內化到套件的 §0，所以沒有 Project Instructions 也照樣生效。
 
 **步驟：**
 
 1. **加入並選用 Skill**（參考截圖 [`screenshots/use-skill-step1.png`](screenshots/use-skill-step1.png)）：
-   在對話框點 **＋** → **Skills**，若尚未加入先用 **Add skill** 匯入 [`SKILL_create-prd-frd-with-grill.md`](SKILL_create-prd-frd-with-grill.md)，再從清單選 `create-prd-frd`。
+   在對話框點 **＋** → **Skills**，若尚未加入先用 **Add skill** 上傳 [`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill)，再從清單選 `create-prd-frd-with-grill`。
 
 2. **輸入需求**（參考截圖 [`screenshots/use-skill-step2.png`](screenshots/use-skill-step2.png)）：
-   在對話框以 `/create-prd-frd` 開頭，接上功能描述，例如：
+   在對話框以 `/create-prd-frd-with-grill` 開頭，接上功能描述，例如：
 
-   > `/create-prd-frd APP 內新增檢舉入口，直接導連至 165 反詐騙系統`
+   > `/create-prd-frd-with-grill APP 內新增檢舉入口，直接導連至 165 反詐騙系統`
 
    建議仍搭配一個含 SRD / 逆向文件的 Project（截圖中選用了「反詐 iOS 規格文件」），Skill 才有現況可對齊。
 
@@ -80,11 +86,35 @@
 
 ## 兩種方式怎麼選？
 
-| | 方式一：Project + Instructions（推薦） | 方式二：直接叫用 Skill |
+| | 方式一：Project + Instructions（推薦） | 方式二：直接叫用 Skill 套件 |
 |---|---|---|
+| 載入格式 | Instructions + Skill markdown 掛 Project | [`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill) 打包 skill 檔（含 frontmatter）|
+| 做的事 | 9 步 grill 流程、同一組交付物 | **完全一樣** |
 | 設定成本 | 一次設定 | 每次都要選 Skill |
 | 重複使用 | ✅ 開新對話自動套用 | ❌ 每次重來 |
 | 團隊共用 | ✅ Project 可分享 | ❌ 個人操作 |
 | 來源文件 | 綁在 Project Knowledge | 每次需自備／選 Project |
-| 叫用方式 | 直接寫需求 | 需 `/create-prd-frd` 前綴 |
+| 叫用方式 | 直接寫需求 | 需 `/create-prd-frd-with-grill` 前綴 |
 | 適合場景 | 長期、團隊、反覆產文件 | 一次性、臨時試用 |
+
+---
+
+## 修改與重新打包 skill 檔（方式二維護用）
+
+[`create-prd-frd-with-grill.skill`](create-prd-frd-with-grill.skill) 實為 zip。要改流程內容時，先解開、改 `SKILL.md`、再重新打包，Claude 上傳的才是最新版：
+
+```bash
+# 1. 解開到暫存資料夾
+unzip create-prd-frd-with-grill.skill -d _skill_src
+
+# 2. 編輯 _skill_src/create-prd-frd-with-grill/SKILL.md（保留 YAML frontmatter）
+
+# 3. 重新打包回 .skill 檔
+rm -f create-prd-frd-with-grill.skill
+cd _skill_src
+zip -r ../create-prd-frd-with-grill.skill create-prd-frd-with-grill -x '*.DS_Store'
+cd ..
+rm -rf _skill_src
+```
+
+打包後內部結構須維持 `create-prd-frd-with-grill/SKILL.md`（skill 資料夾在壓縮檔根目錄）。同時記得讓此 `SKILL.md` 與方式一的 [`SKILL_create-prd-frd-with-grill.md`](SKILL_create-prd-frd-with-grill.md) 流程內容保持同步。
