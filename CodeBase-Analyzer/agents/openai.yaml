@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codebase Analyzer"
+  short_description: "Map repository architecture, APIs, dependencies, and impact"
+  default_prompt: "Use $codebase-analyzer to analyze this repository and generate a reusable code map."
